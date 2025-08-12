@@ -58,10 +58,23 @@ class Tokenizer {
   get unkId() { return this.tok2id.get("<unk>"); }
   get bosId() { return this.tok2id.get("<bos>"); }
   get eosId() { return this.tok2id.get("<eos>"); }
-  encode(text) {
-    const core = this.tokenize(text).map((t) => this.tok2id.get(t) ?? this.unkId);
-    return [this.bosId, ...core, this.eosId];
+  encode(text, { autoAdd = true } = {}) {
+  // Tokenize first
+  const toks = this.tokenize(text);
+
+  // NEW: grow vocab on the fly so unknowns don't become <unk>
+  if (autoAdd) {
+    for (const t of toks) {
+      if (!this.tok2id.has(t)) this._addToVocab(t);
+    }
   }
+
+  // Map to IDs
+  const core = toks.map((t) => this.tok2id.get(t) ?? this.unkId);
+
+  // Add <bos>/<eos>
+  return [this.bosId, ...core, this.eosId];
+}
   decode(ids) {
     const toks = (ids || []).map((id) => this.id2tok[id]).filter((x) => x != null);
     const specials = new Set(this.specialTokens);
